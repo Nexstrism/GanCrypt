@@ -1,0 +1,9 @@
+﻿<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GanCrypt.App/GanCrypt.csproj" />
+    <Project Path="src/GanCrypt.Core/GanCrypt.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GanCrypt.Tests/GanCrypt.Tests.csproj" />
+  </Folder>
+</Solution>

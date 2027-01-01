@@ -1,0 +1,72 @@
+﻿<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="GanCrypt" Manufacturer="GanCrypt" Version="1.3.0" Scope="perUser"
+           UpgradeCode="A9B6A49D-62C1-4B7B-BC64-9695F5587BEC">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of GanCrypt is already installed."/>
+    <Icon Id="GanCryptIcon" SourceFile="src\GanCrypt.App\GanCrypt.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="GanCryptIcon"/>
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER"/>
+    <WixVariable Id="WixUILicenseRtf" Value="installer\Notice.rtf"/>
+    <MediaTemplate EmbedCab="yes"/>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="GanCrypt">
+        <Component Id="Application" Guid="665E08FF-EACF-4615-80A2-337E589EF573">
+          <File Source="$(var.Publish)\D3DCompiler_47_cor3.dll"/>
+          <File Source="$(var.Publish)\DirectWriteForwarder.dll"/>
+          <File Id="GanCryptExe" Source="$(var.Publish)\GanCrypt.exe"/>
+          <File Source="$(var.Publish)\ijwhost.dll"/>
+          <File Source="$(var.Publish)\libsodium.dll"/>
+          <File Source="$(var.Publish)\PenImc_cor3.dll"/>
+          <File Source="$(var.Publish)\PresentationNative_cor3.dll"/>
+          <File Source="$(var.Publish)\vcruntime140_cor3.dll"/>
+          <File Source="$(var.Publish)\wpfgfx_cor3.dll"/>
+          <File Source="$(var.Publish)\THIRD-PARTY-NOTICES.txt"/>
+          <RemoveFolder Id="RemoveAppFolder" On="uninstall"/>
+          <RegistryValue Root="HKCU" Key="Software\GanCrypt" Name="Installed" Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+        <Component Id="Explorer" Guid="*">
+          <RegistryKey Root="HKCU" Key="Software\Classes">
+            <RegistryValue Key=".gancrypt" Type="string" Value="GanCrypt.File" KeyPath="yes"/>
+            <RegistryValue Key=".gancrypt\OpenWithProgids" Name="GanCrypt.File" Type="string" Value=""/>
+            <RegistryValue Key="GanCrypt.File" Type="string" Value="GanCrypt encrypted file"/>
+            <RegistryValue Key="GanCrypt.File\DefaultIcon" Type="string" Value="&quot;[#GanCryptExe]&quot;,0"/>
+            <RegistryValue Key="GanCrypt.File\shell\open\command" Type="string"
+                           Value="&quot;[#GanCryptExe]&quot; /decrypt &quot;%1&quot;"/>
+            <RegistryValue Key="CLSID\{CA301B69-411D-4709-B870-1BBFFAC202E7}\LocalServer32" Type="string"
+                           Value="&quot;[#GanCryptExe]&quot;"/>
+            <RegistryKey Key="Directory\shell\GanCrypt.Encrypt">
+              <RegistryValue Type="string" Value="Encrypt folder with GanCrypt"/>
+              <RegistryValue Name="Icon" Type="string" Value="&quot;[#GanCryptExe]&quot;,0"/>
+              <RegistryValue Name="MultiSelectModel" Type="string" Value="Single"/>
+              <RegistryValue Key="command" Type="string" Value="&quot;[#GanCryptExe]&quot; /encrypt &quot;%1&quot;"/>
+            </RegistryKey>
+            <RegistryKey Key="*\shell\GanCrypt.Encrypt">
+              <RegistryValue Type="string" Value="Encrypt with GanCrypt"/>
+              <RegistryValue Name="Icon" Type="string" Value="&quot;[#GanCryptExe]&quot;,0"/>
+              <RegistryValue Name="MultiSelectModel" Type="string" Value="Player"/>
+              <RegistryValue Key="command" Name="DelegateExecute" Type="string" Value="{CA301B69-411D-4709-B870-1BBFFAC202E7}"/>
+            </RegistryKey>
+            <RegistryValue Key="CLSID\{FED1C7AF-043E-40A6-BF9C-03E0C9CB850A}\LocalServer32" Type="string"
+                           Value="&quot;[#GanCryptExe]&quot; /shell-decrypt"/>
+            <RegistryKey Key="GanCrypt.File\shell\GanCrypt.Decrypt">
+              <RegistryValue Type="string" Value="Decrypt with GanCrypt"/>
+              <RegistryValue Name="Icon" Type="string" Value="&quot;[#GanCryptExe]&quot;,0"/>
+              <RegistryValue Name="MultiSelectModel" Type="string" Value="Player"/>
+              <RegistryValue Key="command" Name="DelegateExecute" Type="string" Value="{FED1C7AF-043E-40A6-BF9C-03E0C9CB850A}"/>
+            </RegistryKey>
+          </RegistryKey>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenu" Guid="*">
+        <Shortcut Id="LaunchGanCrypt" Name="GanCrypt" Target="[#GanCryptExe]" WorkingDirectory="INSTALLFOLDER"/>
+        <RegistryValue Root="HKCU" Key="Software\GanCrypt" Name="Shortcut" Type="integer" Value="1" KeyPath="yes"/>
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Main" Title="GanCrypt">
+      <ComponentRef Id="Application"/>
+      <ComponentRef Id="Explorer"/>
+      <ComponentRef Id="StartMenu"/>
+    </Feature>
+  </Package>
+</Wix>

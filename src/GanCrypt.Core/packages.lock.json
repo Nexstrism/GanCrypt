@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net11.0-windows7.0": {
+      "LibSodium.Net": {
+        "type": "Direct",
+        "requested": "[0.16.0-alpha, )",
+        "resolved": "0.16.0-alpha",
+        "contentHash": "uNW5uuT2QEu5zUSDAbNyXM/RPZjnLjMEp88uYMCkH2yr9+jX7LpZsV9JZimdIABKiHivfGqSJAXmj3Bd2tmJUQ==",
+        "dependencies": {
+          "libsodium": "1.0.20.1"
+        }
+      },
+      "ReedSolomon": {
+        "type": "Direct",
+        "requested": "[3.1.0, )",
+        "resolved": "3.1.0",
+        "contentHash": "cbuX/a8tb5p1EPTF9GTLujrV0dlhKprei9u78le8gkrPt8jMqZsls3H5+Bdyr08ocJVaWtT7zyNQ2h2UfUCpGw=="
+      },
+      "libsodium": {
+        "type": "Transitive",
+        "resolved": "1.0.20.1",
+        "contentHash": "pkiceEqJDQFHjbga3k/oPfTVX9g+GKJZ1VrkuiLhaymt9YNw1Dr7cX9hNuZuNaWcr9WD0moW55k4pMwzQ7JaZQ=="
+      }
+    }
+  }
+}
