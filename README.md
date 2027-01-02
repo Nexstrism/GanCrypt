@@ -41,7 +41,7 @@ You can also open GanCrypt directly, drag in files or a folder, and choose where
 | **Password tools** | Generate a random 20-character password, check its estimated strength, or reveal it temporarily. |
 | **Optional keyfile** | Require the same keyfile alongside the password when opening a file. |
 | **Compression** | Compress individual files with GZip or use Deflate for ZIP archives before encryption. |
-| **Recovery data** | Repair up to two damaged blocks per group of ten. Every 131,068 bytes or fraction of the encrypted stream takes 164,000 bytes per output. GanCrypt checks the repaired data before saving. |
+| **Recovery data** | Repair up to two damaged blocks per group of ten. With recovery enabled, each output is at least 164 KB. Each group of up to 131,068 encrypted bytes takes 164 KB (164,000 bytes). GanCrypt checks the repaired data before saving. |
 | **Verification** | Check the password and authenticate the complete file without saving plaintext. |
 
 GanCrypt preserves original modification dates when possible. If decryption is interrupted, temporary files may contain readable data. Use a private, encrypted drive for sensitive files. Verification clears both password fields when it finishes.

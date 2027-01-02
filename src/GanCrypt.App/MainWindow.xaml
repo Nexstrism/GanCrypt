@@ -254,10 +254,10 @@
                 </CheckBox>
                 <CheckBox x:Name="Recovery" Style="{StaticResource OptionSwitch}" Margin="5,0,0,0"
                           AutomationProperties.Name="Recovery data"
-                          ToolTip="Repair up to two damaged blocks per group of ten. Each 131,068 bytes or fraction of encrypted data takes 164,000 bytes.">
+                          ToolTip="Adds recovery data to repair up to two damaged blocks per group of ten.&#xA;Minimum encrypted file size with recovery enabled: 164 KB.&#xA;Each 131,068 bytes of encrypted data or partial group takes 164 KB.">
                     <StackPanel>
                         <TextBlock Text="Recovery data" FontWeight="SemiBold"/>
-                        <TextBlock Text="Min. 164,000 bytes" FontSize="12" Foreground="#53627B"/>
+                        <TextBlock Text="Helps repair damage" FontSize="12" Foreground="#53627B"/>
                     </StackPanel>
                 </CheckBox>
             </UniformGrid>
