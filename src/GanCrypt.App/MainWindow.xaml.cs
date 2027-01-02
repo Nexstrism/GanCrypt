@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security;
@@ -251,6 +251,14 @@ public partial class MainWindow : Window
             (sender == SecretVisible ? Secret : Repeat).Password = visible.Text;
     }
 
+    private void ClearPasswords(object sender, RoutedEventArgs e)
+    {
+        HidePasswords(this, EventArgs.Empty);
+        Secret.Clear();
+        Repeat.Clear();
+        Secret.Focus();
+    }
+
     private void HidePasswords(object? sender, EventArgs e)
     {
         if (SecretEye.IsChecked == true)
@@ -331,6 +339,7 @@ public partial class MainWindow : Window
         }
 
         bool decrypt = Decrypt.IsChecked == true;
+        bool verify = sender == Verify;
         byte[] password = [];
         byte[] confirmation = [];
         string? encryptedOutput = null;
@@ -358,6 +367,7 @@ public partial class MainWindow : Window
                 }
             }
 
+            CryptographicOperations.ZeroMemory(confirmation);
             HidePasswords(this, EventArgs.Empty);
             operation = new CancellationTokenSource();
             Form.IsEnabled = false;
@@ -370,7 +380,6 @@ public partial class MainWindow : Window
             IProgress<int> progress = new Progress<int>(value => Progress.Value = value);
             var token = operation.Token;
             string input = source;
-            bool verify = sender == Verify;
             bool compress = Compress.IsChecked == true;
             bool recovery = Recovery.IsChecked == true;
             bool aes = !decrypt && Aes.IsChecked == true;
@@ -441,6 +450,8 @@ public partial class MainWindow : Window
             operation?.Dispose();
             operation = null;
             Form.IsEnabled = true;
+            if (verify)
+                ClearPasswords(this, e);
             Progress.IsIndeterminate = false;
             if (source != null)
                 Secret.Focus();

@@ -1,4 +1,4 @@
-﻿<Window x:Class="GanCrypt.MainWindow"
+<Window x:Class="GanCrypt.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="GanCrypt" Icon="GanCrypt.ico" Width="550" SizeToContent="Height" ResizeMode="CanMinimize"
@@ -193,7 +193,10 @@
                     <RadioButton x:Name="Separate" Content="One file per item" GroupName="Batch" Checked="CheckAlgorithm"/>
                 </UniformGrid>
             </Border>
-            <Label Content="_Password" Target="{Binding ElementName=Secret}"/>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Clear passwords" Click="ClearPasswords" Height="30"/>
+                <Label Content="_Password" Target="{Binding ElementName=Secret}"/>
+            </DockPanel>
             <Grid Margin="0,6,0,6">
                 <PasswordBox x:Name="Secret" Margin="0" Padding="12,8,48,8" PasswordChanged="PasswordChanged"/>
                 <TextBox x:Name="SecretVisible" Style="{StaticResource VisiblePassword}" TextChanged="VisibleChanged"/>
@@ -251,10 +254,10 @@
                 </CheckBox>
                 <CheckBox x:Name="Recovery" Style="{StaticResource OptionSwitch}" Margin="5,0,0,0"
                           AutomationProperties.Name="Recovery data"
-                          ToolTip="Repair up to two damaged blocks per group of ten. Adds about 25% to the file size.">
+                          ToolTip="Repair up to two damaged blocks per group of ten. Each 131,068 bytes or fraction of encrypted data takes 164,000 bytes.">
                     <StackPanel>
                         <TextBlock Text="Recovery data" FontWeight="SemiBold"/>
-                        <TextBlock Text="Repair damage · +25%" FontSize="12" Foreground="#53627B"/>
+                        <TextBlock Text="Min. 164,000 bytes" FontSize="12" Foreground="#53627B"/>
                     </StackPanel>
                 </CheckBox>
             </UniformGrid>

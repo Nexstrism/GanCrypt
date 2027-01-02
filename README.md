@@ -1,4 +1,4 @@
-﻿<h1 align="center">GanCrypt</h1>
+<h1 align="center">GanCrypt</h1>
 
 <p align="center">
   Encrypt, decrypt, and verify files and folders right from Windows File Explorer.
@@ -41,8 +41,10 @@ You can also open GanCrypt directly, drag in files or a folder, and choose where
 | **Password tools** | Generate a random 20-character password, check its estimated strength, or reveal it temporarily. |
 | **Optional keyfile** | Require the same keyfile alongside the password when opening a file. |
 | **Compression** | Compress individual files with GZip or use Deflate for ZIP archives before encryption. |
-| **Recovery data** | Add about 25% redundancy to repair up to two damaged blocks per group of ten. GanCrypt checks the repaired data before saving. |
+| **Recovery data** | Repair up to two damaged blocks per group of ten. Every 131,068 bytes or fraction of the encrypted stream takes 164,000 bytes per output. GanCrypt checks the repaired data before saving. |
 | **Verification** | Check the password and authenticate the complete file without saving plaintext. |
+
+GanCrypt preserves original modification dates when possible. If decryption is interrupted, temporary files may contain readable data. Use a private, encrypted drive for sensitive files. Verification clears both password fields when it finishes.
 
 ## How encryption works
 
@@ -56,7 +58,7 @@ GanCrypt processes files in chunks. It detects the cipher automatically when ope
 GanCrypt derives a 256-bit key with Argon2id using a random 16-byte salt, three passes, and 128 MiB of memory. When a keyfile is selected, its contents contribute to key derivation. The app authenticates the stream before publishing decrypted output.
 
 > [!NOTE]
-> The outer filename and approximate file size remain visible. Recovery data helps with limited corruption. GanCrypt has not undergone an independent security audit.
+> The outer filename and approximate file size remain visible. Recovery data helps with limited corruption.
 
 ### Libraries
 
@@ -93,10 +95,10 @@ The [installer script](installer/Build.ps1) uses WiX 5.0.2 and the published .NE
 
 ```powershell
 wix extension add WixToolset.UI.wixext/5.0.2
-.\installer\Build.ps1
+.\installer\Build.ps1 -UnsignedTest
 ```
 
-The installer is written to `bin\GanCrypt-x64.msi`.
+The local test installer is written to `bin\GanCrypt-unsigned-test-x64.msi`.
 
 ## License
 
