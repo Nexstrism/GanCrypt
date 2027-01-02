@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -8,6 +8,7 @@
     <UseWPF>true</UseWPF>
     <ApplicationIcon>GanCrypt.ico</ApplicationIcon>
     <Version>1.3.0</Version>
+    <NuGetLockFilePath Condition="'$(GanCryptRelease)' == 'true'">packages.win-x64.lock.json</NuGetLockFilePath>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 

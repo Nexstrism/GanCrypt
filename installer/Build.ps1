@@ -1,9 +1,36 @@
-﻿param([string]$Wix = "wix")
+param(
+    [string]$Wix = "wix",
+    [string]$SignTool = "signtool.exe",
+    [string]$Thumbprint,
+    [string]$TimestampUrl,
+    [switch]$UnsignedTest
+)
 $ErrorActionPreference = "Stop"
 $project = Split-Path $PSScriptRoot
 $publish = Join-Path $project "src\GanCrypt.App\bin\Release\net11.0-windows\win-x64\publish"
 Set-Location $project
-dotnet publish "$project\src\GanCrypt.App\GanCrypt.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None
+function Sign-Artifact([string]$Path) {
+    & $SignTool sign /sha1 $Thumbprint /fd SHA256 /tr $TimestampUrl /td SHA256 $Path
+    if ($LASTEXITCODE) { throw "Signing failed for $Path" }
+    & $SignTool verify /pa /tw $Path
+    if ($LASTEXITCODE) { throw "Signature verification failed for $Path" }
+    $signature = Get-AuthenticodeSignature -LiteralPath $Path
+    if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate -or
+        $signature.SignerCertificate.Thumbprint -ne $Thumbprint) { throw "Unexpected signature for $Path" }
+}
+
+if (!$UnsignedTest) {
+    if ($Thumbprint -notmatch '^[0-9a-fA-F]{40}$' -or $TimestampUrl -notmatch '^https://') {
+        throw "Supply a code signing certificate thumbprint and HTTPS timestamp URL."
+    }
+    Get-Command $SignTool -CommandType Application | Out-Null
+}
+$app = "$project\src\GanCrypt.App\GanCrypt.csproj"
+$options = @('-r','win-x64','-p:SelfContained=true','-p:PublishSingleFile=true',
+    '-p:DebugType=None','-p:GanCryptRelease=true','-p:Configuration=Release')
+dotnet restore $app @options --locked-mode
+if ($LASTEXITCODE) { throw "Release restore failed" }
+dotnet publish $app @options --no-restore
 if ($LASTEXITCODE) { throw "Publish failed" }
 
 $packages = (dotnet nuget locals global-packages --list) -replace '^global-packages: ', ''
@@ -55,5 +82,16 @@ $rtf = $text.Replace('\','\\').Replace('{','\{').Replace('}','\}').Replace("`r`n
 $rtf = [regex]::Replace($rtf, '[^\x00-\x7f]', { param($m) '\u' + [int][char]$m.Value + '?' })
 $rtf = '{\rtf1\ansi\deff0{\fonttbl{\f0 Segoe UI;}}\f0\fs20 ' + $rtf + '}'
 $rtf | Set-Content -Encoding ASCII "$PSScriptRoot\Notice.rtf"
-& $Wix build -ext WixToolset.UI.wixext -arch x64 -d "Publish=$publish" "$PSScriptRoot\GanCrypt.wxs" -o "$project\bin\GanCrypt-x64.msi"
+$msi = "$project\bin\GanCrypt-x64.msi"
+if ($UnsignedTest) {
+    $msi = "$project\bin\GanCrypt-unsigned-test-x64.msi"
+} else {
+    Sign-Artifact "$publish\GanCrypt.exe"
+    $msi = "$project\bin\GanCrypt-pending-x64.msi"
+}
+& $Wix build -ext WixToolset.UI.wixext -arch x64 -d "Publish=$publish" "$PSScriptRoot\GanCrypt.wxs" -o $msi
 if ($LASTEXITCODE) { throw "Installer build failed" }
+if (!$UnsignedTest) {
+    Sign-Artifact $msi
+    Move-Item -LiteralPath $msi -Destination "$project\bin\GanCrypt-x64.msi" -Force
+}
