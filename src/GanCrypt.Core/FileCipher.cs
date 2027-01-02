@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -67,7 +67,12 @@ public static class FileCipher
             file.Write(header);
             using var input = archive ? null : File.OpenRead(paths[0]);
             BinaryPrimitives.WriteInt64LittleEndian(metadata, input?.Length ?? -1);
-            Utf8.GetBytes(name, metadata.AsSpan(8));
+            int nameLength = Utf8.GetBytes(name, metadata.AsSpan(8));
+            // Older readers stop at the terminator. Zero padding means no saved time.
+            int timeOffset = 9 + nameLength;
+            if (input != null && timeOffset <= MetadataSize - sizeof(long))
+                BinaryPrimitives.WriteInt64LittleEndian(metadata.AsSpan(timeOffset),
+                    File.GetLastWriteTimeUtc(input.SafeFileHandle).Ticks);
             if (aes && input?.Length > AesSegments.InputLimit)
                 throw new AesSizeException();
             if (!aes)
@@ -141,6 +146,7 @@ public static class FileCipher
             throw new UnrecognizedFileException();
         if (prefix[8] is not (1 or 2 or 3))
             throw new IOException("This GanCrypt file uses an unsupported format version.");
+        DateTime? modified = null;
         bool legacy = prefix[8] == 1;
         bool aes = prefix[8] == 3;
         int saltOffset = legacy ? 9 : 10;
@@ -161,6 +167,7 @@ public static class FileCipher
         try
         {
             Derive(key, password, keyFile, header.AsSpan(saltOffset, 16), token);
+
             string name = ReadPass(file, null);
             if (choose == null && legacy)
                 return "Verified. This older format does not authenticate the filename.";
@@ -191,7 +198,7 @@ public static class FileCipher
                 output.Stream.Position = 0;
                 return restoreArchive!(name, output.Stream);
             }
-            output.Publish(target, replace);
+            output.Publish(target, replace, modified);
             return target;
         }
         finally
@@ -229,6 +236,14 @@ public static class FileCipher
                 if (end < 0 || expected < -1)
                     throw new InvalidDataException();
                 name = Utf8.GetString(metadata, 8, end - 8);
+                if (expected >= 0 && end + 1 <= MetadataSize - sizeof(long))
+                {
+                    long ticks = BinaryPrimitives.ReadInt64LittleEndian(metadata.AsSpan(end + 1));
+                    if (ticks > DateTime.MaxValue.Ticks || ticks < 0)
+                        throw new InvalidDataException("Invalid file timestamp.");
+                    if (ticks != 0)
+                        modified = new DateTime(ticks, DateTimeKind.Utc);
+                }
                 ValidateName(name);
             }
             else
