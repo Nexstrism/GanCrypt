@@ -1,4 +1,4 @@
-﻿using System.IO.Compression;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using GanCrypt;
 
@@ -6,6 +6,25 @@ string root = Directory.CreateTempSubdirectory("GanCryptTests").FullName;
 byte[] password = "Regression tests only"u8.ToArray();
 try
 {
+    foreach (int version in new[] { 1, 2, 3 })
+    {
+        string fixture = Path.Combine(AppContext.BaseDirectory, "Fixtures", $"v{version}.bin");
+        string restored = Path.Combine(root, "historical.txt");
+        FileCipher.Read(fixture, "fixture-password"u8.ToArray(), null, _ => {}, default, name =>
+        {
+            if (name != (version == 1 ? "v1" : "sample.txt"))
+                throw new Exception("Historical name mismatch.");
+            return (restored, false);
+        });
+        if (!File.ReadAllBytes(restored).SequenceEqual("Historical GanCrypt sample\n"u8.ToArray()))
+            throw new Exception("Historical content mismatch.");
+        File.Delete(restored);
+    }
+    Console.WriteLine("Historical fixtures passed");
+    if (RecoveryStream.EncodedLength(1) != 164000 || RecoveryStream.EncodedLength(131068) != 164000
+        || RecoveryStream.EncodedLength(131069) != 328000)
+        throw new Exception("Recovery stripe size mismatch.");
+    var date = new DateTime(2012, 4, 5, 6, 7, 8, DateTimeKind.Utc);
     foreach (bool aes in new[] { false, true })
     {
         string folder = Directory.CreateDirectory(Path.Combine(root, aes ? "AES" : "ChaCha")).FullName;
@@ -18,6 +37,7 @@ try
         {
             byte[] data = RandomNumberGenerator.GetBytes(length);
             File.WriteAllBytes(input, data);
+            File.SetLastWriteTimeUtc(input, date);
             FileCipher.Encrypt([input], password, null, false, false, _ => {}, default,
                 _ => (encrypted, false), aes);
             FileCipher.Read(encrypted, password, null, _ => {}, default, null);
@@ -27,6 +47,8 @@ try
                     throw new Exception("Original filename lost.");
                 return (output, false);
             });
+            if (File.GetLastWriteTimeUtc(output) != date)
+                throw new Exception("Timestamp mismatch.");
             if (!data.SequenceEqual(File.ReadAllBytes(output)))
                 throw new Exception("Round trip failed.");
             File.Delete(output);
@@ -53,6 +75,8 @@ try
         string tree = Directory.CreateDirectory(Path.Combine(folder, "notes")).FullName;
         Directory.CreateDirectory(Path.Combine(tree, "empty"));
         File.WriteAllText(Path.Combine(tree, "note.txt"), "Hello");
+        File.SetLastWriteTimeUtc(Path.Combine(tree, "note.txt"), date);
+        Directory.SetLastWriteTimeUtc(tree, date);
         FileCipher.Encrypt([tree], password, null, true, false, _ => {}, default, _ => (encrypted, false), aes);
         string restored = FileCipher.Read(encrypted, password, null, _ => {}, default,
             _ => (output, false), (name, zip) =>
@@ -60,6 +84,9 @@ try
                 using var archive = new ArchiveRestore(zip, default);
                 return archive.Extract(folder, Path.GetFileNameWithoutExtension(name), default, _ => {});
             });
+        if (Directory.GetLastWriteTimeUtc(restored) != date ||
+            File.GetLastWriteTimeUtc(Path.Combine(restored, "note.txt")) != date)
+            throw new Exception("Archive timestamp mismatch.");
         if (!Directory.Exists(Path.Combine(restored, "empty")) ||
             File.ReadAllText(Path.Combine(restored, "note.txt")) != "Hello")
             throw new Exception("Folder restoration failed.");

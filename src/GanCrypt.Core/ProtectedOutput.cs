@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
@@ -16,7 +16,7 @@ internal sealed class ProtectedOutput : IDisposable
 
     public ProtectedOutput(string target)
     {
-        temporary = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(target))!, Path.GetRandomFileName());
+        temporary = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(target))!, ".gancrypt-pending-" + Path.GetRandomFileName());
         handle = CreateFile(temporary, 0xC0010000, 0, IntPtr.Zero, 1, 0x04000100, IntPtr.Zero);
         if (handle.IsInvalid)
             throw new Win32Exception();
@@ -32,9 +32,11 @@ internal sealed class ProtectedOutput : IDisposable
         }
     }
 
-    public void Publish(string target, bool replace)
+    public void Publish(string target, bool replace, DateTime? modified = null)
     {
         Stream.Flush(true);
+        if (modified.HasValue)
+            File.SetLastWriteTimeUtc(handle, modified.Value);
         // Keep delete-on-close through the rename for new files. For replacement,
         // disarm only after flushing so a crash cannot delete the previous destination.
         if (replace)

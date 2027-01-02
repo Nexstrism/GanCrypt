@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.IO.Compression;
 
 namespace GanCrypt;
@@ -66,15 +66,24 @@ internal static class Archive
                 throw new IOException("The selection contains duplicate names.");
             if ((attributes & FileAttributes.Directory) != 0)
             {
-                zip.CreateEntry(name + "/");
+                SetTime(zip.CreateEntry(name + "/"), Directory.GetLastWriteTimeUtc(path));
                 foreach (string item in Directory.EnumerateFileSystemEntries(path))
                     Add(item, name + "/" + Path.GetFileName(item));
                 return;
             }
             using var file = File.OpenRead(path);
-            using var entry = zip.CreateEntry(name, level).Open();
+            var record = zip.CreateEntry(name, level);
+            SetTime(record, File.GetLastWriteTimeUtc(file.SafeFileHandle));
+            using var entry = record.Open();
             remaining -= Copy(file, entry, token, remaining);
         }
+    }
+
+    private static void SetTime(ZipArchiveEntry entry, DateTime utc)
+    {
+        var local = new DateTimeOffset(utc).ToLocalTime();
+        if (local.Year is >= 1980 and <= 2107)
+            entry.LastWriteTime = local;
     }
 
     public static long Copy(Stream input, Stream output, CancellationToken token, long limit = long.MaxValue)

@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
 
@@ -72,7 +72,7 @@ internal sealed class ArchiveRestore : IDisposable
             target = Path.Combine(root.FullName, $"{name} ({i})");
 
         // Publish only a complete, verified directory. Never merge into an existing tree.
-        string staging = Path.Combine(root.FullName, Path.GetRandomFileName());
+        string staging = Path.Combine(root.FullName, ".gancrypt-extract-" + Path.GetRandomFileName());
         if (Directory.Exists(staging) || File.Exists(staging))
             throw new IOException("Could not reserve the extraction folder.");
         Directory.CreateDirectory(staging);
@@ -102,6 +102,12 @@ internal sealed class ArchiveRestore : IDisposable
                 report(++done * 100 / Count);
             }
             token.ThrowIfCancellationRequested();
+            // Apply directory times after creating their children.
+            foreach (var item in entries.Where(e => e.Folder).OrderByDescending(e => e.Path.Length))
+            {
+                string relative = item.Path == top ? "" : top == null ? item.Path : item.Path[(top.Length + 1)..];
+                Directory.SetLastWriteTimeUtc(Path.Combine(staging, relative), item.Entry.LastWriteTime.UtcDateTime);
+            }
             Directory.Move(staging, target);
             complete = true;
             return target;
@@ -116,7 +122,8 @@ internal sealed class ArchiveRestore : IDisposable
     private static void RestoreFile(ZipArchiveEntry entry, string path, CancellationToken token)
     {
         using var input = entry.Open();
-        using var output = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+        using var pending = new ProtectedOutput(path);
+        var output = pending.Stream;
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[128 * 1024];
         try
@@ -136,6 +143,7 @@ internal sealed class ArchiveRestore : IDisposable
             output.Position = 0;
             if (!CryptographicOperations.FixedTimeEquals(hash.GetHashAndReset(), SHA256.HashData(output)))
                 throw new IOException("Restored file failed verification.");
+            pending.Publish(path, false, entry.LastWriteTime.UtcDateTime);
         }
         finally
         {

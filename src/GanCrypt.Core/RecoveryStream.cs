@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.IO;
 using System.Security.Cryptography;
 using Witteborn.ReedSolomon;
@@ -13,6 +13,9 @@ internal sealed class RecoveryStream(Stream file, bool writing) : Stream
     // The first shard begins with its checksum and the stripe's payload length.
     internal const int SignatureOffset = 16 + sizeof(int);
     internal const int StripeSize = (Data + Parity) * (Size + 16);
+    internal static long EncodedLength(long bytes) =>
+        checked((bytes / Capacity + (bytes % Capacity == 0 ? 0 : 1)) * StripeSize);
+
     private readonly ReedSolomon codec = new(Data, Parity);
     private readonly DecodeWorkspace workspace = new(Data, Parity);
     private readonly byte[][] shards = Enumerable.Range(0, Data + Parity).Select(_ => new byte[Size]).ToArray();
