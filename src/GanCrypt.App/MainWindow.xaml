@@ -194,7 +194,7 @@
                 </UniformGrid>
             </Border>
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Clear passwords" Click="ClearPasswords" Height="30"/>
+                <Button DockPanel.Dock="Right" Content="Clear passwords" Click="ClearPasswords" Width="148" Height="32"/>
                 <Label Content="_Password" Target="{Binding ElementName=Secret}"/>
             </DockPanel>
             <Grid Margin="0,6,0,6">

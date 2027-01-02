@@ -1,5 +1,5 @@
-﻿<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="GanCrypt" Manufacturer="GanCrypt" Version="1.3.0" Scope="perUser"
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="GanCrypt" Manufacturer="GanCrypt" Version="1.3.1" Scope="perUser"
            UpgradeCode="A9B6A49D-62C1-4B7B-BC64-9695F5587BEC">
     <MajorUpgrade DowngradeErrorMessage="A newer version of GanCrypt is already installed."/>
     <Icon Id="GanCryptIcon" SourceFile="src\GanCrypt.App\GanCrypt.ico"/>
